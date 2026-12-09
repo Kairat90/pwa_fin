@@ -1,17 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { format } from 'date-fns'
 import { Calendar, ChevronDown, RotateCcw, Wallet } from 'lucide-react'
 import { Account } from '../../types'
 import { cn } from '../../utils/cn'
 import { normalizeCurrency } from '../../utils/currency'
 import {
-  getCustomPeriodDates,
+  describeReportPeriod,
   REPORT_PERIOD_LABELS,
   ReportPeriodPreset
 } from '../../utils/reportPeriod'
 import { Button } from '../ui/Button'
-import { DateInput } from '../ui/DateInput'
 import { ReportAccountsModal } from './ReportAccountsModal'
+import { ReportPeriodDialog } from './ReportPeriodDialog'
 
 export type ReportFiltersState = {
   period: ReportPeriodPreset
@@ -28,7 +27,7 @@ interface ReportFiltersBarProps {
   currencyLabel?: string
 }
 
-const PERIOD_OPTIONS: ReportPeriodPreset[] = ['day', 'week', 'month', 'year', 'custom']
+const PERIOD_OPTIONS: ReportPeriodPreset[] = ['day', 'month', 'year', 'custom']
 
 type OpenDropdown = 'period' | null
 
@@ -129,12 +128,7 @@ function getPeriodSummary(
   customStart: string,
   customEnd: string
 ): string {
-  if (period === 'custom' && customStart) {
-    const end = customEnd || customStart
-    return `${format(new Date(customStart), 'dd.MM.yy')} — ${format(new Date(end), 'dd.MM.yy')}`
-  }
-
-  return REPORT_PERIOD_LABELS[period]
+  return describeReportPeriod(period, customStart, customEnd)
 }
 
 /** Фильтры отчёта: период, счета, сброс */
@@ -147,6 +141,7 @@ export const ReportFiltersBar: React.FC<ReportFiltersBarProps> = ({
 }) => {
   const [openDropdown, setOpenDropdown] = useState<OpenDropdown>(null)
   const [accountsModalOpen, setAccountsModalOpen] = useState(false)
+  const [periodPicker, setPeriodPicker] = useState<ReportPeriodPreset | null>(null)
   const activeAccounts = accounts.filter((account) => !account.isArchived)
 
   const toggleDropdown = (id: OpenDropdown) => {
@@ -176,18 +171,9 @@ export const ReportFiltersBar: React.FC<ReportFiltersBarProps> = ({
     })
   }
 
-  const applyPreset = (preset: ReportPeriodPreset) => {
-    if (preset === 'custom') {
-      onChange({
-        ...filters,
-        period: 'custom',
-        ...getCustomPeriodDates(filters)
-      })
-    } else {
-      onChange({ ...filters, period: preset })
-    }
-
+  const openPeriodPicker = (preset: ReportPeriodPreset) => {
     setOpenDropdown(null)
+    setPeriodPicker(preset)
   }
 
   const periodOptions = (
@@ -196,7 +182,7 @@ export const ReportFiltersBar: React.FC<ReportFiltersBarProps> = ({
         <button
           key={preset}
           type="button"
-          onClick={() => applyPreset(preset)}
+          onClick={() => openPeriodPicker(preset)}
           className={cn(
             'w-full text-left px-3 py-2 rounded-lg text-sm transition-colors',
             filters.period === preset
@@ -275,7 +261,7 @@ export const ReportFiltersBar: React.FC<ReportFiltersBarProps> = ({
             <button
               key={preset}
               type="button"
-              onClick={() => applyPreset(preset)}
+              onClick={() => openPeriodPicker(preset)}
               className={cn(
                 'px-3 py-1.5 text-sm rounded-lg border transition-colors',
                 filters.period === preset
@@ -291,27 +277,6 @@ export const ReportFiltersBar: React.FC<ReportFiltersBarProps> = ({
             Сбросить
           </Button>
         </div>
-
-        {filters.period === 'custom' && (
-          <div className="flex flex-wrap items-end gap-3">
-            <div>
-              <DateInput
-                label="С"
-                value={filters.customStart}
-                onChange={(e) => onChange({ ...filters, customStart: e.target.value })}
-                className="rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <DateInput
-                label="По"
-                value={filters.customEnd}
-                onChange={(e) => onChange({ ...filters, customEnd: e.target.value })}
-                className="rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
-        )}
 
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -362,6 +327,21 @@ export const ReportFiltersBar: React.FC<ReportFiltersBarProps> = ({
           )}
         </div>
       </div>
+
+      {periodPicker && (
+        <ReportPeriodDialog
+          mode={periodPicker}
+          customStart={
+            filters.period === periodPicker || periodPicker === 'custom' ? filters.customStart : undefined
+          }
+          customEnd={periodPicker === 'custom' ? filters.customEnd : undefined}
+          onClose={() => setPeriodPicker(null)}
+          onApply={(patch) => {
+            onChange({ ...filters, ...patch })
+            setPeriodPicker(null)
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -371,10 +351,5 @@ export function formatReportPeriodHint(
   customStart: string,
   customEnd: string
 ): string {
-  if (period === 'custom' && customStart) {
-    const end = customEnd || customStart
-    return `${format(new Date(customStart), 'dd.MM.yyyy')} — ${format(new Date(end), 'dd.MM.yyyy')}`
-  }
-
-  return REPORT_PERIOD_LABELS[period].toLowerCase()
+  return describeReportPeriod(period, customStart, customEnd)
 }

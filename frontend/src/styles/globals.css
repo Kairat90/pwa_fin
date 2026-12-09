@@ -29,25 +29,6 @@
     @apply bg-gray-800 text-gray-100 border-gray-700;
   }
 
-  .report-date-field::-webkit-date-and-time-value {
-    text-align: left;
-    min-width: 0;
-  }
-
-  .report-date-field::-webkit-datetime-edit {
-    min-width: 0;
-    padding: 0;
-  }
-
-  .report-date-field::-webkit-datetime-edit-fields-wrapper {
-    min-width: 0;
-    padding: 0;
-  }
-
-  .report-date-field::-webkit-calendar-picker-indicator {
-    margin-left: 0;
-    padding: 0;
-  }
 }
 
 /* Согласованные поверхности для существующих utility-классов (тёмная тема) */

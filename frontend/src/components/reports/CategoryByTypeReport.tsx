@@ -9,7 +9,6 @@ import { Card } from '../ui/Card'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { CategoryHorizontalBars } from './CategoryHorizontalBars'
 import { CategoryTransactionsModal } from './CategoryTransactionsModal'
-import { ReportDateRangeRow } from './ReportDateRangeRow'
 import {
   formatReportPeriodHint,
   ReportFiltersBar,
@@ -60,11 +59,7 @@ export const CategoryByTypeReport: React.FC<CategoryByTypeReportProps> = ({ type
       return getReportDateRange('month')
     }
 
-    return getReportDateRange(
-      filters.period,
-      filters.customStart ? new Date(filters.customStart) : undefined,
-      filters.customEnd ? new Date(filters.customEnd) : undefined
-    )
+    return getReportDateRange(filters.period, filters.customStart, filters.customEnd)
   }, [filters])
 
   const { dateFrom, dateTo } = formatReportDateRange(dateRange)
@@ -89,14 +84,6 @@ export const CategoryByTypeReport: React.FC<CategoryByTypeReportProps> = ({ type
 
   const handleReset = () => {
     setFilters(getDefaultReportFilters(accounts))
-  }
-
-  const handleDateRangeChange = (customStart: string, customEnd: string) => {
-    setFilters({
-      ...filters!,
-      customStart,
-      customEnd
-    })
   }
 
   const title = type === 'income' ? 'Доходы по категориям' : 'Расходы по категориям'
@@ -142,15 +129,6 @@ export const CategoryByTypeReport: React.FC<CategoryByTypeReportProps> = ({ type
             currencyLabel={DEFAULT_CURRENCY}
           />
         </div>
-
-        {filters.period === 'custom' && (
-          <ReportDateRangeRow
-            className="md:hidden mb-6 min-w-0"
-            customStart={filters.customStart}
-            customEnd={filters.customEnd}
-            onChange={handleDateRangeChange}
-          />
-        )}
 
         {transactionsLoading ? (
           <div className="flex items-center justify-center h-40">
